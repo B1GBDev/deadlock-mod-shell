@@ -1,42 +1,43 @@
-# Deadlock Mod Shell
+# Deadlock Command Shell (Mods + Tracklock)
 
-A lightweight, hackable local web/desktop shell inspired by [Deadlock Mod Manager](https://deadlockmods.app/), built specifically for **personal use and easy customization** without the 32-package monorepo, Postgres, Redis, or Rust/Tauri build overhead.
+A unified, lightweight personal desktop/web shell combining **[Deadlock Mod Manager](https://deadlockmods.app/)** + **[Tracklock](https://tracklock.gg/)** into one customizable workspace — wired to real local `.vpk` & `gameinfo.gi` file management and live `api.deadlock-api.com` + `api.deadlockmods.app` feeds.
 
 ## Quick Start
 
 ```bash
+git pull   # or git clone https://github.com/B1GBDev/deadlock-mod-shell.git
 npm install
 npm run dev
 ```
 
-- **Web UI**: `http://localhost:5173`
-- **Local File & Catalog API**: `http://localhost:3001`
+## Unified Feature Set
 
-## What Works Out of the Box
+### 1. Unified Command Center (`src/pages/DashboardView.tsx`)
+- **Pinned Personal Tracker Snapshot** (your recent W/L streak, KDA, Souls/min, and last matches) side-by-side with your **Active Mod Loadout & `gameinfo.gi` Disk Readiness**.
+- **Patch Meta Leaders** (click any S+ hero to jump straight into their Unified Hero Hub) + **Trending Community Mods**.
 
-1. **Real Local `.vpk` & `gameinfo.gi` Management** (`server/modEngine.ts`)
-   - Auto-detects Steam Deadlock installs on Linux & Windows (or runs inside a built-in local **Sandbox Deadlock folder** at `data/sandbox-deadlock/game/citadel` when Steam Deadlock isn't present).
-   - Deploys enabled profile mods sequentially as `pak01_dir.vpk`, `pak02_dir.vpk`, etc. into `game/citadel/addons`.
-   - Safely backs up `gameinfo.gi` -> `gameinfo.gi.bak` and patches `SearchPaths` (`Game citadel/addons` + `Mod citadel`) when Modded, or strips it cleanly when launching Vanilla.
-   - Detects unmanaged `.vpk` files already in `citadel/addons` and imports them in one click.
-2. **Mod Store & Local Drag-and-Drop** (`server/catalog.ts`, `src/pages/StoreView.tsx`)
-   - Fetches and caches the live `api.deadlockmods.app` GameBanana catalog (with an offline fallback catalog).
-   - Supports 1-click download & extraction of `.zip` / `.vpk` archives, instant VPK v2 stub staging for testing, and drag-and-drop local `.vpk` / `.zip` uploads.
-3. **Mod Library & Profiles** (`src/pages/LibraryView.tsx`)
-   - Multiple profiles, priority load-order controls, enable/disable switches, and JSON profile export/import.
-4. **Customization Suite**
-   - **Hero Skins Wardrobe** (`src/pages/SkinsView.tsx`): Enforces 1 active skin per hero so VPK models don't collide.
-   - **Crosshair Studio** (`src/pages/CrosshairView.tsx`): Live reticle preview over 3 lighting backdrops, console string parser/generator, and non-destructive `game/citadel/cfg/autoexec.cfg` writer.
-   - **Themes & Token Builder** (`src/pages/ThemesView.tsx`): 6 Deadlock Mod Manager themes (Default Cursed Brass, Bloodmoon, Nightshift, OLED Pure, Deadlock API, Apothecary Jade) + live Custom HSL Theme Builder.
+### 2. Tracklock & Meta Suite (`server/tracker.ts`)
+- **Player Tracker & Friends Watchlist** (`src/pages/PlayerTrackerView.tsx`): Search by Steam username, Steam64 ID, or Account ID; pin your own account so it loads automatically on startup; save friends/rivals to your 1-click Watchlist; inspect last 25 matches and personal per-hero winrate/KDA/accuracy.
+- **Hero Hub & Live Tier List** (`src/pages/HeroHubView.tsx`): Live S+..C Tier List plus a cross-linked **Hero Dossier** uniting Top Weapon/Vitality/Spirit Items, Popular Skill Upgrade Sequence, Best Synergies & Toughest Counters, your **Personal Matchup & Build Scratchpad**, and your **Equipped Hero Skin / Store Skins**.
+- **Shop Item Analytics** (`src/pages/ItemsMetaView.tsx`): Filter Weapon, Vitality, and Spirit upgrades by tier, winrate, pick volume, and average purchase timing.
+- **Leaderboards & Rank Distribution** (`src/pages/LeaderboardsView.tsx`): Regional & Hero-specific Top 50 ladders + Community Rank Distribution curve (`Initiate` -> `Eternus`).
+- **Match Timings & Live Companion Clock** (`src/pages/TimersReferenceView.tsx`): Syncable second-monitor match clock with countdown alerts for Mid-Boss, Soul Urn, Bridge Buffs, Sinners Sacrifice, Neutral Camps, and Flex Slot unlock rules.
+
+### 3. Local `.vpk` & `gameinfo.gi` Mod Engine (`server/modEngine.ts`)
+- Auto-detects Steam Deadlock installs (or runs safely inside `data/sandbox-deadlock`).
+- Deploys enabled profile mods sequentially (`pak01_dir.vpk`, `pak02_dir.vpk`...) into `game/citadel/addons`.
+- Automatically backs up `gameinfo.gi.bak` and patches/strips `citadel/addons` in `SearchPaths` for **Modded** vs. **Vanilla** launches.
+- Includes **Mods Store**, **Mods Library & Profiles**, **Hero Skins Wardrobe**, **Crosshair Studio** (`autoexec.cfg` writer), and **Themes & Custom HSL Builder**.
 
 ## Architecture Map (Where to Customize)
 
 | File | Purpose |
 | --- | --- |
-| `server/modEngine.ts` | VPK staging, `pakNN_dir.vpk` deployment, `gameinfo.gi` patching, `autoexec.cfg` writer |
-| `server/catalog.ts` | Upstream `api.deadlockmods.app` client, disk cache (`data/catalog-cache.json`), fallback mods |
-| `server/index.ts` | Express REST API routes (`/api/state`, `/api/sync`, `/api/catalog`, `/api/mods/*`) |
-| `src/themes.ts` | Theme definitions and HSL CSS custom property injector |
-| `src/index.css` | Vanilla CSS design system (tokens, layout, cards, responsive rules) |
-| `src/constants.ts` | Hero roster, categories, crosshair presets & console command parser |
-| `data/state.json` | Plain JSON persistence for profiles, installed mods, settings, and themes |
+| `server/modEngine.ts` | VPK staging, `pakNN_dir.vpk` deployment, `gameinfo.gi` patching, `autoexec.cfg` writer, state schema |
+| `server/tracker.ts` | Live `api.deadlock-api.com` analytics, player lookup, hero dossiers, leaderboards & disk cache |
+| `server/catalog.ts` | Upstream `api.deadlockmods.app` mod catalog client & cache |
+| `server/index.ts` | Express REST API routes (`/api/state`, `/api/tracker/*`, `/api/catalog/*`, `/api/mods/*`) |
+| `src/pages/HeroHubView.tsx` | Unified Hero Tier List + cross-linked Builds, Counters, Personal Notes & Skins view |
+| `src/pages/PlayerTrackerView.tsx` | Player search, Pinned Personal ID, Friends Watchlist & Match History |
+| `src/themes.ts` & `src/index.css` | Vanilla CSS HSL token design system & custom theme presets |
+| `data/state.json` | Plain JSON persistence for profiles, mods, pinned account, watchlist & hero notes |

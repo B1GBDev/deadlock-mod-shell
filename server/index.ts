@@ -22,6 +22,14 @@ import {
   writeCrosshairToAutoexec,
 } from './modEngine.js'
 import { fetchCatalogMods, fetchModDownloads } from './catalog.js'
+import {
+  getGlobalItemMeta,
+  getHeroDossier,
+  getHeroMeta,
+  getLeaderboardAndDistribution,
+  getPlayerProfile,
+  searchPlayers,
+} from './tracker.js'
 
 const app = express()
 const upload = multer({
@@ -491,6 +499,153 @@ app.post('/api/crosshair/save', (req, res) => {
   }
 
   res.json({ ok: true, message: 'Saved crosshair preset.', ...buildAppPayload() })
+})
+
+// --- Tracklock Meta, Player Stats, Leaderboards & Personal Notes ---
+app.get('/api/tracker/heroes', async (req, res) => {
+  try {
+    const heroes = await getHeroMeta(req.query.refresh === '1')
+    res.json({ heroes })
+  } catch (err) {
+    res.status(502).json({ message: String(err) })
+  }
+})
+
+app.get('/api/tracker/heroes/:heroId', async (req, res) => {
+  try {
+    const dossier = await getHeroDossier(Number(req.params.heroId))
+    if (!dossier) {
+      res.status(404).json({ message: 'Hero not found.' })
+      return
+    }
+    res.json(dossier)
+  } catch (err) {
+    res.status(502).json({ message: String(err) })
+  }
+})
+
+app.get('/api/tracker/items', async (_req, res) => {
+  try {
+    const items = await getGlobalItemMeta()
+    res.json({ items })
+  } catch (err) {
+    res.status(502).json({ message: String(err) })
+  }
+})
+
+app.get('/api/tracker/players/search', async (req, res) => {
+  try {
+    const q = String(req.query.q ?? '')
+    const hits = await searchPlayers(q)
+    res.json({ hits })
+  } catch (err) {
+    res.status(502).json({ message: String(err) })
+  }
+})
+
+app.get('/api/tracker/players/:accountId', async (req, res) => {
+  try {
+    const id = Number(req.params.accountId)
+    if (!id || Number.isNaN(id)) {
+      res.status(400).json({ message: 'Invalid numeric Account ID.' })
+      return
+    }
+    const profile = await getPlayerProfile(id)
+    res.json({ profile })
+  } catch (err) {
+    res.status(502).json({ message: String(err) })
+  }
+})
+
+app.get('/api/tracker/leaderboard', async (req, res) => {
+  try {
+    const region = String(req.query.region || 'NAmerica')
+    const heroId = req.query.heroId ? Number(req.query.heroId) : undefined
+    const data = await getLeaderboardAndDistribution(region, heroId)
+    res.json(data)
+  } catch (err) {
+    res.status(502).json({ message: String(err) })
+  }
+})
+
+app.post('/api/tracker/pin', (req, res) => {
+  const state = loadState()
+  const { account } = req.body as {
+    account: { accountId: number; personaName: string; avatarUrl?: string | null } | null
+  }
+  state.pinnedAccount = account
+    ? {
+        accountId: Number(account.accountId),
+        personaName: String(account.personaName),
+        avatarUrl: account.avatarUrl ?? null,
+      }
+    : null
+  saveState(state)
+  res.json({
+    ok: true,
+    message: state.pinnedAccount
+      ? `Pinned ${state.pinnedAccount.personaName} (#${state.pinnedAccount.accountId}) to your Command Center!`
+      : 'Unpinned personal account.',
+    ...buildAppPayload(),
+  })
+})
+
+app.post('/api/tracker/watchlist', (req, res) => {
+  const state = loadState()
+  const { accountId, personaName, avatarUrl, note } = req.body
+  const numId = Number(accountId)
+  if (!numId) {
+    res.status(400).json({ ok: false, message: 'Invalid Account ID.' })
+    return
+  }
+  const existingIdx = state.watchlist.findIndex((w) => w.accountId === numId)
+  const entry = {
+    accountId: numId,
+    personaName: String(personaName || `Player #${numId}`),
+    avatarUrl: avatarUrl ? String(avatarUrl) : null,
+    note: note ? String(note) : undefined,
+  }
+  if (existingIdx >= 0) {
+    state.watchlist[existingIdx] = entry
+  } else {
+    state.watchlist.unshift(entry)
+  }
+  saveState(state)
+  res.json({
+    ok: true,
+    message: `Saved ${entry.personaName} to Friends & Rivals Watchlist.`,
+    ...buildAppPayload(),
+  })
+})
+
+app.delete('/api/tracker/watchlist/:accountId', (req, res) => {
+  const state = loadState()
+  const numId = Number(req.params.accountId)
+  state.watchlist = state.watchlist.filter((w) => w.accountId !== numId)
+  saveState(state)
+  res.json({
+    ok: true,
+    message: 'Removed player from Watchlist.',
+    ...buildAppPayload(),
+  })
+})
+
+app.put('/api/tracker/hero-notes/:heroName', (req, res) => {
+  const state = loadState()
+  const heroName = req.params.heroName
+  const matchupNotes = String(req.body.matchupNotes ?? '')
+  const customBuildItems = String(req.body.customBuildItems ?? '')
+  state.heroNotes[heroName] = {
+    matchupNotes,
+    customBuildItems,
+    updatedAt: new Date().toISOString(),
+  }
+  saveState(state)
+  res.json({
+    ok: true,
+    message: `Saved personal notes & build scratchpad for ${heroName}.`,
+    ...buildAppPayload(),
+  })
 })
 
 // Serve static Vite build in production mode (`npm start`)

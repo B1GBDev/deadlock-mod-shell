@@ -2,8 +2,16 @@ import type {
   AppPayload,
   CatalogMod,
   CrosshairConfig,
+  HeroDossier,
+  HeroMetaRow,
+  ItemMetaRow,
+  LeaderboardEntry,
   ModDownloadEntry,
   ModProfile,
+  PlayerProfileSummary,
+  PlayerSearchHit,
+  RankDistributionBucket,
+  SavedPlayerRef,
   ShellState,
 } from './types'
 
@@ -143,5 +151,59 @@ export const api = {
     requestJson<AppPayload & { autoexecContent?: string }>('/api/crosshair/save', {
       method: 'POST',
       body: JSON.stringify({ crosshair, writeAutoexec }),
+    }),
+
+  // --- Tracklock & Personal Analytics Endpoints ---
+  getHeroMeta: (refresh = false) =>
+    requestJson<{ heroes: HeroMetaRow[] }>(
+      `/api/tracker/heroes${refresh ? '?refresh=1' : ''}`,
+    ),
+
+  getHeroDossier: (heroId: number) =>
+    requestJson<HeroDossier>(`/api/tracker/heroes/${heroId}`),
+
+  getItemMeta: () => requestJson<{ items: ItemMetaRow[] }>('/api/tracker/items'),
+
+  searchPlayers: (q: string) =>
+    requestJson<{ hits: PlayerSearchHit[] }>(
+      `/api/tracker/players/search?q=${encodeURIComponent(q)}`,
+    ),
+
+  getPlayerProfile: (accountId: number) =>
+    requestJson<{ profile: PlayerProfileSummary }>(`/api/tracker/players/${accountId}`),
+
+  getLeaderboard: (region = 'NAmerica', heroId?: number) =>
+    requestJson<{
+      entries: LeaderboardEntry[]
+      distribution: RankDistributionBucket[]
+    }>(
+      `/api/tracker/leaderboard?region=${encodeURIComponent(region)}${heroId ? `&heroId=${heroId}` : ''}`,
+    ),
+
+  pinAccount: (account: SavedPlayerRef | null) =>
+    requestJson<AppPayload>('/api/tracker/pin', {
+      method: 'POST',
+      body: JSON.stringify({ account }),
+    }),
+
+  saveWatchlistPlayer: (player: SavedPlayerRef) =>
+    requestJson<AppPayload>('/api/tracker/watchlist', {
+      method: 'POST',
+      body: JSON.stringify(player),
+    }),
+
+  removeWatchlistPlayer: (accountId: number) =>
+    requestJson<AppPayload>(`/api/tracker/watchlist/${accountId}`, {
+      method: 'DELETE',
+    }),
+
+  saveHeroNote: (
+    heroName: string,
+    matchupNotes: string,
+    customBuildItems: string,
+  ) =>
+    requestJson<AppPayload>(`/api/tracker/hero-notes/${encodeURIComponent(heroName)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ matchupNotes, customBuildItems }),
     }),
 }

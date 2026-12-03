@@ -1,6 +1,8 @@
 import {
+  Clock,
   Compass,
   Crosshair,
+  Flame,
   FolderCog,
   HardDrive,
   Layers,
@@ -8,7 +10,10 @@ import {
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
+  ShoppingBag,
+  Trophy,
   UserCheck,
+  UserSearch,
 } from 'lucide-react'
 import type { DiskStatus, NavSection, ShellState } from '../types'
 
@@ -37,7 +42,7 @@ export function Sidebar({
     <aside className="sidebar" id="app-sidebar">
       <div className="brand-row">
         <div className="brand-mark">
-          <div className="brand-sigil" title="Deadlock Mod Shell">
+          <div className="brand-sigil" title="Deadlock Command Shell">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
               <path
                 d="M12 2L20 7V17L12 22L4 17V7L12 2Z"
@@ -50,7 +55,7 @@ export function Sidebar({
           {!collapsed && (
             <div className="hide-compact" style={{ minWidth: 0 }}>
               <div className="brand-title">Deadlock Shell</div>
-              <div className="brand-subtitle">personal v1.0</div>
+              <div className="brand-subtitle">mods + tracklock</div>
             </div>
           )}
         </div>
@@ -65,29 +70,76 @@ export function Sidebar({
       </div>
 
       <div className="nav-group">
-        {!collapsed && <div className="nav-group-label hide-compact">General</div>}
+        {!collapsed && <div className="nav-group-label hide-compact">Command</div>}
         <button
           id="nav-dashboard"
           className={`nav-btn ${activeNav === 'dashboard' ? 'active' : ''}`}
           onClick={() => onSelectNav('dashboard')}
-          title="Dashboard"
+          title="Command Center"
         >
           <LayoutDashboard size={17} />
-          {!collapsed && <span className="hide-compact">Dashboard</span>}
+          {!collapsed && <span className="hide-compact">Command Center</span>}
         </button>
         <button
-          id="nav-settings"
-          className={`nav-btn ${activeNav === 'settings' ? 'active' : ''}`}
-          onClick={() => onSelectNav('settings')}
-          title="Settings & Paths"
+          id="nav-timers"
+          className={`nav-btn ${activeNav === 'timers' ? 'active' : ''}`}
+          onClick={() => onSelectNav('timers')}
+          title="Match Timings & Live Clock"
         >
-          <FolderCog size={17} />
-          {!collapsed && <span className="hide-compact">Settings & Files</span>}
+          <Clock size={17} />
+          {!collapsed && <span className="hide-compact">Match Timings</span>}
         </button>
       </div>
 
       <div className="nav-group">
-        {!collapsed && <div className="nav-group-label hide-compact">Mods</div>}
+        {!collapsed && <div className="nav-group-label hide-compact">Tracklock & Meta</div>}
+        <button
+          id="nav-player"
+          className={`nav-btn ${activeNav === 'player' ? 'active' : ''}`}
+          onClick={() => onSelectNav('player')}
+          title="Player Tracker & Watchlist"
+        >
+          <UserSearch size={17} />
+          {!collapsed && (
+            <>
+              <span className="hide-compact">Player Tracker</span>
+              {state.pinnedAccount && (
+                <span className="nav-badge hide-compact">Pinned</span>
+              )}
+            </>
+          )}
+        </button>
+        <button
+          id="nav-heroes"
+          className={`nav-btn ${activeNav === 'heroes' ? 'active' : ''}`}
+          onClick={() => onSelectNav('heroes')}
+          title="Hero Hub, Builds & Tier List"
+        >
+          <Flame size={17} />
+          {!collapsed && <span className="hide-compact">Hero Hub & Tiers</span>}
+        </button>
+        <button
+          id="nav-items"
+          className={`nav-btn ${activeNav === 'items' ? 'active' : ''}`}
+          onClick={() => onSelectNav('items')}
+          title="Shop Item Winrates"
+        >
+          <ShoppingBag size={17} />
+          {!collapsed && <span className="hide-compact">Item Analytics</span>}
+        </button>
+        <button
+          id="nav-leaderboards"
+          className={`nav-btn ${activeNav === 'leaderboards' ? 'active' : ''}`}
+          onClick={() => onSelectNav('leaderboards')}
+          title="Leaderboards & Rank Distribution"
+        >
+          <Trophy size={17} />
+          {!collapsed && <span className="hide-compact">Leaderboards</span>}
+        </button>
+      </div>
+
+      <div className="nav-group">
+        {!collapsed && <div className="nav-group-label hide-compact">Mods & Addons</div>}
         <button
           id="nav-library"
           className={`nav-btn ${activeNav === 'library' ? 'active' : ''}`}
@@ -144,6 +196,15 @@ export function Sidebar({
           <Palette size={17} />
           {!collapsed && <span className="hide-compact">Themes</span>}
         </button>
+        <button
+          id="nav-settings"
+          className={`nav-btn ${activeNav === 'settings' ? 'active' : ''}`}
+          onClick={() => onSelectNav('settings')}
+          title="Settings & Files"
+        >
+          <FolderCog size={17} />
+          {!collapsed && <span className="hide-compact">Settings & Files</span>}
+        </button>
       </div>
 
       {!collapsed && (
@@ -170,19 +231,6 @@ export function Sidebar({
             <div className="disk-mini-row" style={{ color: 'hsl(var(--fg-muted))' }}>
               <span>Deployed VPKs</span>
               <span className="mono">{disk.deployedPaks.length}</span>
-            </div>
-            <div
-              className="mono"
-              style={{
-                fontSize: 10.5,
-                color: 'hsl(var(--fg-muted))',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-              title={disk.citadelPath}
-            >
-              {disk.citadelPath}
             </div>
           </div>
         </div>

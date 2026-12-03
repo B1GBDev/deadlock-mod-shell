@@ -1,5 +1,10 @@
 export type NavSection =
   | 'dashboard'
+  | 'player'
+  | 'heroes'
+  | 'items'
+  | 'leaderboards'
+  | 'timers'
   | 'store'
   | 'library'
   | 'skins'
@@ -62,6 +67,19 @@ export interface CustomThemeTokens {
   vars: Record<string, string>
 }
 
+export interface SavedPlayerRef {
+  accountId: number
+  personaName: string
+  avatarUrl?: string | null
+  note?: string
+}
+
+export interface HeroNoteEntry {
+  matchupNotes: string
+  customBuildItems: string
+  updatedAt: string
+}
+
 export interface ShellState {
   deadlockPath: string
   useSandbox: boolean
@@ -74,6 +92,9 @@ export interface ShellState {
   installedMods: InstalledMod[]
   crosshair: CrosshairConfig
   lastSyncAt: string | null
+  pinnedAccount: SavedPlayerRef | null
+  watchlist: SavedPlayerRef[]
+  heroNotes: Record<string, HeroNoteEntry>
 }
 
 export interface DiskStatus {
@@ -127,4 +148,129 @@ export interface ModDownloadEntry {
   size: number
   name: string
   md5Checksum?: string
+}
+
+// --- Tracklock & Deadlock Analytics Types ---
+export interface HeroMetaRow {
+  heroId: number
+  name: string
+  iconUrl: string | null
+  cardUrl: string | null
+  tier: 'S+' | 'S' | 'A' | 'B' | 'C'
+  winRate: number
+  pickRate: number
+  matches: number
+  avgKills: number
+  avgDeaths: number
+  avgAssists: number
+  avgSouls: number
+  avgDamage: number
+}
+
+export interface ItemMetaRow {
+  itemId: number
+  name: string
+  slot: 'weapon' | 'vitality' | 'spirit'
+  tier: number
+  cost: number
+  imageUrl: string | null
+  winRate: number
+  matches: number
+  avgBuyTimeS: number
+}
+
+export interface HeroMatchupRow {
+  heroId: number
+  heroName: string
+  iconUrl: string | null
+  winRate: number
+  matches: number
+}
+
+export interface HeroDossier {
+  hero: HeroMetaRow
+  topItems: {
+    weapon: ItemMetaRow[]
+    vitality: ItemMetaRow[]
+    spirit: ItemMetaRow[]
+  }
+  abilityOrder: Array<{ id: number; name: string; imageUrl: string | null }>
+  abilityOrderWinRate: number
+  abilityOrderMatches: number
+  bestSynergies: HeroMatchupRow[]
+  countersAgainstHero: HeroMatchupRow[]
+}
+
+export interface PlayerSearchHit {
+  accountId: number
+  personaName: string
+  avatarUrl: string | null
+  countryCode: string | null
+  matchesLast30d: number
+  badge: number | null
+  rankLabel: string
+}
+
+export interface PlayerMatchRow {
+  matchId: number
+  heroId: number
+  heroName: string
+  heroIcon: string | null
+  won: boolean
+  kills: number
+  deaths: number
+  assists: number
+  netWorth: number
+  soulsPerMin: number
+  lastHits: number
+  denies: number
+  durationS: number
+  startTime: number
+  badge: number | null
+  rankLabel: string
+}
+
+export interface PlayerHeroStatRow {
+  heroId: number
+  heroName: string
+  heroIcon: string | null
+  matches: number
+  wins: number
+  winRate: number
+  kda: string
+  avgKills: number
+  avgDeaths: number
+  avgAssists: number
+  soulsPerMin: number
+  damagePerMin: number
+  accuracy: number
+}
+
+export interface PlayerProfileSummary {
+  accountId: number
+  personaName: string
+  avatarUrl: string | null
+  profileUrl: string | null
+  estimatedRank: string
+  recentWinRate: number
+  avgKda: string
+  avgSoulsPerMin: number
+  matchesAnalyzed: number
+  recentMatches: PlayerMatchRow[]
+  heroBreakdown: PlayerHeroStatRow[]
+}
+
+export interface LeaderboardEntry {
+  rank: number
+  accountName: string
+  accountId: number | null
+  topHeroes: Array<{ id: number; name: string; iconUrl: string | null }>
+}
+
+export interface RankDistributionBucket {
+  tier: number
+  name: string
+  color: string
+  players: number
+  sharePct: number
 }

@@ -49,6 +49,19 @@ export interface CustomThemeTokens {
   vars: Record<string, string>
 }
 
+export interface SavedPlayerRef {
+  accountId: number
+  personaName: string
+  avatarUrl?: string | null
+  note?: string
+}
+
+export interface HeroNoteEntry {
+  matchupNotes: string
+  customBuildItems: string
+  updatedAt: string
+}
+
 export interface ShellState {
   deadlockPath: string
   useSandbox: boolean
@@ -61,6 +74,9 @@ export interface ShellState {
   installedMods: InstalledMod[]
   crosshair: CrosshairConfig
   lastSyncAt: string | null
+  pinnedAccount: SavedPlayerRef | null
+  watchlist: SavedPlayerRef[]
+  heroNotes: Record<string, HeroNoteEntry>
 }
 
 export interface DiskStatus {
@@ -286,6 +302,27 @@ function createInitialSeedState(): ShellState {
     installedMods: starterMods,
     crosshair: DEFAULT_CROSSHAIR,
     lastSyncAt: null,
+    pinnedAccount: null,
+    watchlist: [
+      {
+        accountId: 278919272,
+        personaName: 'Parzelion',
+        note: 'NA #1 Leaderboard Ref',
+      },
+      {
+        accountId: 1682391475,
+        personaName: 'adofan11',
+        note: 'NA High Eternus Ref',
+      },
+    ],
+    heroNotes: {
+      Yamato: {
+        matchupNotes:
+          'Save Flying Strike to track dash-cancels. Rush Torment Pulse + Mystic Reverb into Spirit Snatch.',
+        customBuildItems: 'Mystic Shot, Cold Front, Torment Pulse, Crimson Slash, Refresher',
+        updatedAt: new Date().toISOString(),
+      },
+    },
   }
 
   fs.writeFileSync(STATE_FILE, JSON.stringify(initial, null, 2), 'utf8')
@@ -303,6 +340,16 @@ export function loadState(): ShellState {
     const parsed = JSON.parse(raw) as ShellState
     if (parsed.useSandbox) {
       parsed.deadlockPath = SANDBOX_DEADLOCK_DIR
+    }
+    if (parsed.pinnedAccount === undefined) parsed.pinnedAccount = null
+    if (!Array.isArray(parsed.watchlist)) {
+      parsed.watchlist = [
+        { accountId: 278919272, personaName: 'Parzelion', note: 'NA #1 Ref' },
+        { accountId: 1682391475, personaName: 'adofan11', note: 'High Eternus Ref' },
+      ]
+    }
+    if (!parsed.heroNotes || typeof parsed.heroNotes !== 'object') {
+      parsed.heroNotes = {}
     }
     return parsed
   } catch {

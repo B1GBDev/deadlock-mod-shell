@@ -6,11 +6,16 @@ import { Sidebar } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
 import { CrosshairView } from './pages/CrosshairView'
 import { DashboardView } from './pages/DashboardView'
+import { HeroHubView } from './pages/HeroHubView'
+import { ItemsMetaView } from './pages/ItemsMetaView'
+import { LeaderboardsView } from './pages/LeaderboardsView'
 import { LibraryView } from './pages/LibraryView'
+import { PlayerTrackerView } from './pages/PlayerTrackerView'
 import { SettingsView } from './pages/SettingsView'
 import { SkinsView } from './pages/SkinsView'
 import { StoreView } from './pages/StoreView'
 import { ThemesView } from './pages/ThemesView'
+import { TimersReferenceView } from './pages/TimersReferenceView'
 import { applyThemeToDocument } from './themes'
 import type {
   AppPayload,
@@ -18,8 +23,10 @@ import type {
   CrosshairConfig,
   CustomThemeTokens,
   DiskStatus,
+  HeroMetaRow,
   ModProfile,
   NavSection,
+  SavedPlayerRef,
   ShellState,
 } from './types'
 
@@ -33,6 +40,8 @@ export default function App() {
   const [activeNav, setActiveNav] = useState<NavSection>('dashboard')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [storeHeroFilter, setStoreHeroFilter] = useState('')
+  const [selectedHeroId, setSelectedHeroId] = useState<number | null>(null)
+  const [inspectAccountId, setInspectAccountId] = useState<number | null>(null)
 
   const [state, setState] = useState<ShellState | null>(null)
   const [disk, setDisk] = useState<DiskStatus | null>(null)
@@ -40,6 +49,9 @@ export default function App() {
   const [catalog, setCatalog] = useState<CatalogMod[]>([])
   const [catalogSource, setCatalogSource] = useState<'live' | 'cache' | 'fallback'>('cache')
   const [loadingCatalog, setLoadingCatalog] = useState(false)
+
+  const [heroMeta, setHeroMeta] = useState<HeroMetaRow[]>([])
+  const [loadingHeroMeta, setLoadingHeroMeta] = useState(false)
 
   const [selectedMod, setSelectedMod] = useState<CatalogMod | null>(null)
   const [installingId, setInstallingId] = useState<string | null>(null)
@@ -79,6 +91,18 @@ export default function App() {
     }
   }, [])
 
+  const loadHeroMeta = useCallback(async (refresh = false) => {
+    setLoadingHeroMeta(true)
+    try {
+      const res = await api.getHeroMeta(refresh)
+      setHeroMeta(res.heroes)
+    } catch {
+      // keep existing meta
+    } finally {
+      setLoadingHeroMeta(false)
+    }
+  }, [])
+
   useEffect(() => {
     api
       .getState()
@@ -89,11 +113,25 @@ export default function App() {
       })
       .catch((err) => pushToast(String(err), 'info'))
     loadCatalog(false)
-  }, [loadCatalog, pushToast])
+    loadHeroMeta(false)
+  }, [loadCatalog, loadHeroMeta, pushToast])
 
   const handleNavigate = (nav: NavSection, heroFilter = '') => {
     setStoreHeroFilter(heroFilter)
+    if (nav !== 'heroes') {
+      setSelectedHeroId(null)
+    }
     setActiveNav(nav)
+  }
+
+  const handleOpenHeroDossier = (heroId: number) => {
+    setSelectedHeroId(heroId)
+    setActiveNav('heroes')
+  }
+
+  const handleInspectPlayer = (accountId: number) => {
+    setInspectAccountId(accountId)
+    setActiveNav('player')
   }
 
   const runAction = async (fn: () => Promise<AppPayload>, customMsg?: string) => {
@@ -185,9 +223,10 @@ export default function App() {
         `Equipped ${hero} skin & synced addons.`,
       )
     } else {
-      // Disable any currently active skin for this hero
       const equippedForHero = state.installedMods.find(
-        (m) => m.hero === hero && activeProfile.enabledModIds.includes(m.id),
+        (m) =>
+          m.hero?.toLowerCase() === hero.toLowerCase() &&
+          activeProfile.enabledModIds.includes(m.id),
       )
       if (equippedForHero) {
         await runAction(
@@ -201,7 +240,7 @@ export default function App() {
   const handleSelectTheme = (themeId: string) => {
     if (!state) return
     applyThemeToDocument(themeId, state.customThemes)
-    runAction(() => api.updateSettings({ activeThemeId: themeId }), `Applied theme.`)
+    runAction(() => api.updateSettings({ activeThemeId: themeId }), 'Applied theme.')
   }
 
   const handleSaveCustomThemes = (
@@ -228,7 +267,7 @@ export default function App() {
           fontFamily: 'var(--font-mono)',
         }}
       >
-        Initializing Deadlock Mod Shell...
+        Initializing Deadlock Command Shell...
       </div>
     )
   }
@@ -245,7 +284,10 @@ export default function App() {
     <div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <Sidebar
         activeNav={activeNav}
-        onSelectNav={(nav) => handleNavigate(nav, '')}
+        onSelectNav={(nav) => {
+          setSelectedHeroId(null)
+          handleNavigate(nav, '')
+        }}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
         state={state}
@@ -269,13 +311,66 @@ export default function App() {
               state={state}
               disk={disk}
               catalog={catalog}
-              catalogSource={catalogSource}
+              heroMeta={heroMeta}
               installingId={installingId}
               onNavigate={handleNavigate}
+              onOpenHeroDossier={handleOpenHeroDossier}
               onSelectMod={setSelectedMod}
               onQuickInstall={(mod) => handleInstallMod(mod, 'real')}
             />
           )}
+
+          {activeNav === 'player' && (
+            <PlayerTrackerView
+              state={state}
+              initialAccountId={inspectAccountId}
+              onPinAccount={(acc: SavedPlayerRef | null) =>
+                runAction(() => api.pinAccount(acc))
+              }
+              onSaveWatchlist={(acc: SavedPlayerRef) =>
+                runAction(() => api.saveWatchlistPlayer(acc))
+              }
+              onRemoveWatchlist={(id: number) =>
+                runAction(() => api.removeWatchlistPlayer(id))
+              }
+              onOpenHeroDossier={(heroId) => handleOpenHeroDossier(heroId)}
+              onNavigate={handleNavigate}
+            />
+          )}
+
+          {activeNav === 'heroes' && (
+            <HeroHubView
+              state={state}
+              heroMeta={heroMeta}
+              loadingMeta={loadingHeroMeta}
+              selectedHeroId={selectedHeroId}
+              catalog={catalog}
+              installingId={installingId}
+              onSelectHeroId={setSelectedHeroId}
+              onRefreshMeta={() => loadHeroMeta(true)}
+              onEquipHeroSkin={handleEquipHeroSkin}
+              onInstallMod={(mod) => handleInstallMod(mod, 'real')}
+              onSaveHeroNote={(heroName, matchupNotes, customBuildItems) =>
+                runAction(() =>
+                  api.saveHeroNote(heroName, matchupNotes, customBuildItems),
+                )
+              }
+            />
+          )}
+
+          {activeNav === 'items' && <ItemsMetaView />}
+
+          {activeNav === 'leaderboards' && (
+            <LeaderboardsView
+              heroMeta={heroMeta}
+              onInspectPlayer={handleInspectPlayer}
+              onSaveWatchlist={(acc) =>
+                runAction(() => api.saveWatchlistPlayer(acc))
+              }
+            />
+          )}
+
+          {activeNav === 'timers' && <TimersReferenceView />}
 
           {activeNav === 'store' && (
             <StoreView
