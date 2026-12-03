@@ -23,10 +23,12 @@ import {
 } from './modEngine.js'
 import { fetchCatalogMods, fetchModDownloads } from './catalog.js'
 import {
+  getDispatchFeed,
   getGlobalItemMeta,
   getHeroDossier,
   getHeroMeta,
   getLeaderboardAndDistribution,
+  getLiveApiTelemetry,
   getPlayerProfile,
   searchPlayers,
 } from './tracker.js'
@@ -501,7 +503,25 @@ app.post('/api/crosshair/save', (req, res) => {
   res.json({ ok: true, message: 'Saved crosshair preset.', ...buildAppPayload() })
 })
 
-// --- Tracklock Meta, Player Stats, Leaderboards & Personal Notes ---
+// --- Tracklock Meta, Dispatch News/Patches, Pro Bans, Player Stats & Notes ---
+app.get('/api/health/upstream', async (_req, res) => {
+  try {
+    const telemetry = await getLiveApiTelemetry()
+    res.json(telemetry)
+  } catch (err) {
+    res.status(502).json({ message: String(err) })
+  }
+})
+
+app.get('/api/tracker/dispatch', async (req, res) => {
+  try {
+    const data = await getDispatchFeed(req.query.refresh === '1')
+    res.json(data)
+  } catch (err) {
+    res.status(502).json({ message: String(err) })
+  }
+})
+
 app.get('/api/tracker/heroes', async (req, res) => {
   try {
     const heroes = await getHeroMeta(req.query.refresh === '1')

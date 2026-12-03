@@ -1,5 +1,6 @@
 export type NavSection =
   | 'dashboard'
+  | 'dispatch'
   | 'player'
   | 'heroes'
   | 'items'
@@ -150,7 +151,6 @@ export interface ModDownloadEntry {
   md5Checksum?: string
 }
 
-// --- Tracklock & Deadlock Analytics Types ---
 export interface HeroMetaRow {
   heroId: number
   name: string
@@ -273,4 +273,59 @@ export interface RankDistributionBucket {
   color: string
   players: number
   sharePct: number
+}
+
+export interface PatchNoteItem {
+  id: string
+  title: string
+  dateUnix: number
+  dateFormatted: string
+  url: string
+  bullets: string[]
+  summary: string
+}
+
+export interface NewsHeadlineItem {
+  id: string
+  title: string
+  source: string
+  dateUnix: number
+  dateFormatted: string
+  url: string
+  excerpt: string
+}
+
+export interface ProPickBanRow {
+  heroId: number
+  heroName: string
+  iconUrl: string | null
+  proBanRate: number
+  overallBanRate: number
+  proPickRate: number
+  overallPickRate: number
+  winRate: number
+  bans: number
+  matches: number
+}
+
+export interface DispatchPayload {
+  patchNotes: PatchNoteItem[]
+  newsItems: NewsHeadlineItem[]
+  topProBans: ProPickBanRow[]
+  topPicks: ProPickBanRow[]
+  fetchedAt: string
+}
+
+export interface UpstreamFeedStatus {
+  name: string
+  host: string
+  ok: boolean
+  latencyMs: number
+  detail: string
+}
+
+export interface UpstreamTelemetry {
+  allHealthy: boolean
+  checkedAt: string
+  feeds: UpstreamFeedStatus[]
 }

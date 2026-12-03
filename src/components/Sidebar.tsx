@@ -7,6 +7,7 @@ import {
   HardDrive,
   Layers,
   LayoutDashboard,
+  Newspaper,
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
@@ -42,7 +43,7 @@ export function Sidebar({
     <aside className="sidebar" id="app-sidebar">
       <div className="brand-row">
         <div className="brand-mark">
-          <div className="brand-sigil" title="Deadlock Command Shell">
+          <div className="brand-sigil" title="The Cursed Apple Shell">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
               <path
                 d="M12 2L20 7V17L12 22L4 17V7L12 2Z"
@@ -54,8 +55,10 @@ export function Sidebar({
           </div>
           {!collapsed && (
             <div className="hide-compact" style={{ minWidth: 0 }}>
-              <div className="brand-title">Deadlock Shell</div>
-              <div className="brand-subtitle">mods + tracklock</div>
+              <div className="brand-title" style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Cursed Apple
+              </div>
+              <div className="brand-subtitle">NYC · EST. 1949</div>
             </div>
           )}
         </div>
@@ -70,7 +73,7 @@ export function Sidebar({
       </div>
 
       <div className="nav-group">
-        {!collapsed && <div className="nav-group-label hide-compact">Command</div>}
+        {!collapsed && <div className="nav-group-label hide-compact">Cursed Apple Bureau</div>}
         <button
           id="nav-dashboard"
           className={`nav-btn ${activeNav === 'dashboard' ? 'active' : ''}`}
@@ -81,18 +84,27 @@ export function Sidebar({
           {!collapsed && <span className="hide-compact">Command Center</span>}
         </button>
         <button
+          id="nav-dispatch"
+          className={`nav-btn ${activeNav === 'dispatch' ? 'active' : ''}`}
+          onClick={() => onSelectNav('dispatch')}
+          title="News, Patch Notes, Top Picks & Pro Bans"
+        >
+          <Newspaper size={17} />
+          {!collapsed && <span className="hide-compact">News & Patch Wire</span>}
+        </button>
+        <button
           id="nav-timers"
           className={`nav-btn ${activeNav === 'timers' ? 'active' : ''}`}
           onClick={() => onSelectNav('timers')}
           title="Match Timings & Live Clock"
         >
           <Clock size={17} />
-          {!collapsed && <span className="hide-compact">Match Timings</span>}
+          {!collapsed && <span className="hide-compact">Ritual Timings</span>}
         </button>
       </div>
 
       <div className="nav-group">
-        {!collapsed && <div className="nav-group-label hide-compact">Tracklock & Meta</div>}
+        {!collapsed && <div className="nav-group-label hide-compact">Tracklock Telemetry</div>}
         <button
           id="nav-player"
           className={`nav-btn ${activeNav === 'player' ? 'active' : ''}`}
@@ -102,7 +114,7 @@ export function Sidebar({
           <UserSearch size={17} />
           {!collapsed && (
             <>
-              <span className="hide-compact">Player Tracker</span>
+              <span className="hide-compact">Player Dossier</span>
               {state.pinnedAccount && (
                 <span className="nav-badge hide-compact">Pinned</span>
               )}
@@ -125,7 +137,7 @@ export function Sidebar({
           title="Shop Item Winrates"
         >
           <ShoppingBag size={17} />
-          {!collapsed && <span className="hide-compact">Item Analytics</span>}
+          {!collapsed && <span className="hide-compact">Curio Shop Meta</span>}
         </button>
         <button
           id="nav-leaderboards"
@@ -139,7 +151,7 @@ export function Sidebar({
       </div>
 
       <div className="nav-group">
-        {!collapsed && <div className="nav-group-label hide-compact">Mods & Addons</div>}
+        {!collapsed && <div className="nav-group-label hide-compact">Citadel Addons</div>}
         <button
           id="nav-library"
           className={`nav-btn ${activeNav === 'library' ? 'active' : ''}`}
@@ -163,12 +175,12 @@ export function Sidebar({
           title="Mods Store"
         >
           <Compass size={17} />
-          {!collapsed && <span className="hide-compact">Mods Store</span>}
+          {!collapsed && <span className="hide-compact">Mods Bazaar</span>}
         </button>
       </div>
 
       <div className="nav-group">
-        {!collapsed && <div className="nav-group-label hide-compact">Customization</div>}
+        {!collapsed && <div className="nav-group-label hide-compact">Workshop</div>}
         <button
           id="nav-skins"
           className={`nav-btn ${activeNav === 'skins' ? 'active' : ''}`}
@@ -176,7 +188,7 @@ export function Sidebar({
           title="Hero Skins"
         >
           <UserCheck size={17} />
-          {!collapsed && <span className="hide-compact">Hero Skins</span>}
+          {!collapsed && <span className="hide-compact">Hero Wardrobe</span>}
         </button>
         <button
           id="nav-crosshairs"
@@ -185,7 +197,7 @@ export function Sidebar({
           title="Crosshair Studio"
         >
           <Crosshair size={17} />
-          {!collapsed && <span className="hide-compact">Crosshairs</span>}
+          {!collapsed && <span className="hide-compact">Reticle Sight</span>}
         </button>
         <button
           id="nav-themes"
@@ -194,7 +206,7 @@ export function Sidebar({
           title="Themes & Builder"
         >
           <Palette size={17} />
-          {!collapsed && <span className="hide-compact">Themes</span>}
+          {!collapsed && <span className="hide-compact">Print & Themes</span>}
         </button>
         <button
           id="nav-settings"
@@ -203,7 +215,7 @@ export function Sidebar({
           title="Settings & Files"
         >
           <FolderCog size={17} />
-          {!collapsed && <span className="hide-compact">Settings & Files</span>}
+          {!collapsed && <span className="hide-compact">Files & gameinfo</span>}
         </button>
       </div>
 
@@ -213,7 +225,7 @@ export function Sidebar({
             <div className="disk-mini-row">
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
                 <HardDrive size={13} />
-                {disk.isSandbox ? 'Sandbox Folder' : 'Steam Folder'}
+                {disk.isSandbox ? 'Sandbox Vault' : 'Steam Vault'}
               </span>
               <span
                 className="mono"

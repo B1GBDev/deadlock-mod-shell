@@ -2,6 +2,7 @@ import type {
   AppPayload,
   CatalogMod,
   CrosshairConfig,
+  DispatchPayload,
   HeroDossier,
   HeroMetaRow,
   ItemMetaRow,
@@ -13,6 +14,7 @@ import type {
   RankDistributionBucket,
   SavedPlayerRef,
   ShellState,
+  UpstreamTelemetry,
 } from './types'
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -32,6 +34,8 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   getState: () => requestJson<AppPayload>('/api/state'),
+
+  getUpstreamHealth: () => requestJson<UpstreamTelemetry>('/api/health/upstream'),
 
   updateSettings: (patch: Partial<ShellState>) =>
     requestJson<AppPayload>('/api/settings', {
@@ -153,7 +157,11 @@ export const api = {
       body: JSON.stringify({ crosshair, writeAutoexec }),
     }),
 
-  // --- Tracklock & Personal Analytics Endpoints ---
+  getDispatch: (refresh = false) =>
+    requestJson<DispatchPayload>(
+      `/api/tracker/dispatch${refresh ? '?refresh=1' : ''}`,
+    ),
+
   getHeroMeta: (refresh = false) =>
     requestJson<{ heroes: HeroMetaRow[] }>(
       `/api/tracker/heroes${refresh ? '?refresh=1' : ''}`,

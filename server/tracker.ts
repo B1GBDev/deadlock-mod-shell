@@ -821,3 +821,344 @@ export async function getLeaderboardAndDistribution(
 
   return { entries, distribution }
 }
+
+export interface PatchNoteItem {
+  id: string
+  title: string
+  dateUnix: number
+  dateFormatted: string
+  url: string
+  bullets: string[]
+  summary: string
+}
+
+export interface NewsHeadlineItem {
+  id: string
+  title: string
+  source: string
+  dateUnix: number
+  dateFormatted: string
+  url: string
+  excerpt: string
+}
+
+export interface ProPickBanRow {
+  heroId: number
+  heroName: string
+  iconUrl: string | null
+  proBanRate: number
+  overallBanRate: number
+  proPickRate: number
+  overallPickRate: number
+  winRate: number
+  bans: number
+  matches: number
+}
+
+export interface DispatchPayload {
+  patchNotes: PatchNoteItem[]
+  newsItems: NewsHeadlineItem[]
+  topProBans: ProPickBanRow[]
+  topPicks: ProPickBanRow[]
+  fetchedAt: string
+}
+
+function cleanSteamContentToBullets(raw: string): {
+  bullets: string[]
+  summary: string
+} {
+  const decoded = raw
+    .replace(/\[list\]|\[\/list\]/gi, '\n')
+    .replace(/\[\*\]/g, '\n- ')
+    .replace(/\[h[123]\](.*?)\[\/h[123]\]/gi, '\n$1:\n')
+    .replace(/\[b\](.*?)\[\/b\]/gi, '$1')
+    .replace(/\[i\](.*?)\[\/i\]/gi, '$1')
+    .replace(/\[url=.*?\](.*?)\[\/url\]/gi, '$1')
+    .replace(/\[.*?\]/g, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\\-/g, '\n- ')
+    .replace(/-\s+(?=[A-Z0-9[])/g, '\n- ')
+
+  const lines = decoded
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+
+  const bullets: string[] = []
+  for (const line of lines) {
+    if (line.startsWith('-') || line.startsWith('•')) {
+      const cleaned = line.replace(/^[-•]\s*/, '').trim()
+      if (cleaned.length > 4) bullets.push(cleaned)
+    } else if (bullets.length === 0 && line.includes('-') && line.length > 35) {
+      // Split inline `- Hero: ... - Hero: ...` Steam patch lines
+      const splitInline = line
+        .split(/(?:^|(?<=\S))\s*-\s+(?=[A-Z0-9[])/)
+        .map((s) => s.trim())
+        .filter((s) => s.length > 5)
+      if (splitInline.length > 1) {
+        bullets.push(...splitInline)
+      } else {
+        bullets.push(line)
+      }
+    } else if (line.length > 12) {
+      bullets.push(line)
+    }
+  }
+
+  const summary =
+    bullets[0]?.slice(0, 200) ||
+    lines.join(' ').slice(0, 200) ||
+    'Official Deadlock update.'
+  return { bullets: bullets.slice(0, 18), summary }
+}
+
+function formatEditorialDate(unixSec: number): string {
+  return new Date(unixSec * 1000).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
+}
+
+export async function getDispatchFeed(forceRefresh = false): Promise<DispatchPayload> {
+  const [{ heroes }, metaRows] = await Promise.all([
+    getAssetsMap(),
+    getHeroMeta(forceRefresh),
+  ])
+  const ttl = forceRefresh ? 0 : 1000 * 60 * 15
+
+  const [
+    steamPatchesRaw,
+    steamNewsRaw,
+    proBansRaw,
+    allBansRaw,
+    proStatsRaw,
+  ] = await Promise.all([
+    cachedFetchJson<{
+      appnews?: {
+        newsitems?: Array<{
+          gid: string
+          title: string
+          date: number
+          url: string
+          contents: string
+        }>
+      }
+    }>(
+      'steam_official_patches',
+      'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=1422450&feeds=steam_community_announcements&count=8&maxlength=0',
+      ttl,
+    ).catch(() => ({ appnews: { newsitems: [] } })),
+    cachedFetchJson<{
+      appnews?: {
+        newsitems?: Array<{
+          gid: string
+          title: string
+          date: number
+          url: string
+          feedlabel: string
+          feedname: string
+          contents: string
+        }>
+      }
+    }>(
+      'steam_press_news',
+      'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=1422450&count=18&maxlength=420',
+      ttl,
+    ).catch(() => ({ appnews: { newsitems: [] } })),
+    cachedFetchJson<Array<{ hero_id: number; bans: number; matches: number }>>(
+      'analytics_pro_bans',
+      `${DEADLOCK_API}/v1/analytics/hero-ban-stats?min_average_badge=101`,
+      ttl,
+    ).catch(() => []),
+    cachedFetchJson<Array<{ hero_id: number; bans: number; matches: number }>>(
+      'analytics_all_bans',
+      `${DEADLOCK_API}/v1/analytics/hero-ban-stats`,
+      ttl,
+    ).catch(() => []),
+    cachedFetchJson<Array<{ hero_id: number; wins: number; matches: number }>>(
+      'analytics_pro_picks',
+      `${DEADLOCK_API}/v1/analytics/hero-stats?min_average_badge=101`,
+      ttl,
+    ).catch(() => []),
+  ])
+
+  const patchNotes: PatchNoteItem[] = (steamPatchesRaw.appnews?.newsitems ?? []).map(
+    (item) => {
+      const { bullets, summary } = cleanSteamContentToBullets(item.contents || '')
+      return {
+        id: String(item.gid),
+        title: String(item.title || 'Deadlock Update'),
+        dateUnix: Number(item.date || 0),
+        dateFormatted: formatEditorialDate(Number(item.date || Date.now() / 1000)),
+        url: String(item.url || 'https://store.steampowered.com/news/app/1422450'),
+        bullets,
+        summary,
+      }
+    },
+  )
+
+  const newsItems: NewsHeadlineItem[] = (steamNewsRaw.appnews?.newsitems ?? [])
+    .filter((n) => n.feedname !== 'steam_community_announcements')
+    .slice(0, 10)
+    .map((n) => {
+      const cleanExcerpt = String(n.contents || '')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\[.*?\]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+      return {
+        id: String(n.gid),
+        title: String(n.title),
+        source: String(n.feedlabel || 'Press Wire'),
+        dateUnix: Number(n.date || 0),
+        dateFormatted: formatEditorialDate(Number(n.date || Date.now() / 1000)),
+        url: String(n.url),
+        excerpt: cleanExcerpt.slice(0, 220),
+      }
+    })
+
+  // Map Pro Ban rates & Pro Pick rates
+  const allBanMap = new Map<number, { bans: number; matches: number }>()
+  for (const b of allBansRaw) {
+    allBanMap.set(Number(b.hero_id), {
+      bans: Number(b.bans || 0),
+      matches: Math.max(1, Number(b.matches || 1)),
+    })
+  }
+
+  const proBanMap = new Map<number, { bans: number; matches: number }>()
+  for (const b of proBansRaw) {
+    proBanMap.set(Number(b.hero_id), {
+      bans: Number(b.bans || 0),
+      matches: Math.max(1, Number(b.matches || 1)),
+    })
+  }
+
+  const totalProPicks = proStatsRaw.reduce((s, r) => s + Number(r.matches || 0), 0)
+  const estProMatches = Math.max(1, totalProPicks / 12)
+  const proPickMap = new Map<number, number>()
+  for (const p of proStatsRaw) {
+    proPickMap.set(
+      Number(p.hero_id),
+      Number(Math.min(100, (Number(p.matches || 0) / estProMatches) * 100).toFixed(1)),
+    )
+  }
+
+  const metaByHero = new Map(metaRows.map((m) => [m.heroId, m]))
+
+  const combinedRows: ProPickBanRow[] = []
+  for (const [heroId, asset] of heroes.entries()) {
+    const meta = metaByHero.get(heroId)
+    if (!meta) continue
+    const pb = proBanMap.get(heroId)
+    const ab = allBanMap.get(heroId)
+    const proBanRate = pb ? Number(((pb.bans / pb.matches) * 100).toFixed(1)) : 0
+    const overallBanRate = ab ? Number(((ab.bans / ab.matches) * 100).toFixed(1)) : 0
+    const proPickRate = proPickMap.get(heroId) ?? meta.pickRate
+
+    combinedRows.push({
+      heroId,
+      heroName: asset.name,
+      iconUrl: asset.iconUrl,
+      proBanRate,
+      overallBanRate,
+      proPickRate,
+      overallPickRate: meta.pickRate,
+      winRate: meta.winRate,
+      bans: pb?.bans ?? ab?.bans ?? 0,
+      matches: pb?.matches ?? meta.matches,
+    })
+  }
+
+  const topProBans = [...combinedRows]
+    .sort((a, b) => b.proBanRate - a.proBanRate || b.overallBanRate - a.overallBanRate)
+    .slice(0, 12)
+
+  const topPicks = [...combinedRows]
+    .sort((a, b) => b.proPickRate - a.proPickRate || b.overallPickRate - a.overallPickRate)
+    .slice(0, 12)
+
+  return {
+    patchNotes,
+    newsItems,
+    topProBans,
+    topPicks,
+    fetchedAt: new Date().toISOString(),
+  }
+}
+
+export interface UpstreamFeedStatus {
+  name: string
+  host: string
+  ok: boolean
+  latencyMs: number
+  detail: string
+}
+
+export async function getLiveApiTelemetry(): Promise<{
+  allHealthy: boolean
+  checkedAt: string
+  feeds: UpstreamFeedStatus[]
+}> {
+  async function probe(
+    name: string,
+    host: string,
+    url: string,
+    summarize: (data: unknown) => string,
+  ): Promise<UpstreamFeedStatus> {
+    const t0 = Date.now()
+    try {
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), 5500)
+      const res = await fetch(url, { signal: controller.signal })
+      clearTimeout(timer)
+      const latencyMs = Date.now() - t0
+      if (!res.ok) {
+        return { name, host, ok: false, latencyMs, detail: `HTTP ${res.status}` }
+      }
+      const data = await res.json()
+      return { name, host, ok: true, latencyMs, detail: summarize(data) }
+    } catch (err) {
+      return {
+        name,
+        host,
+        ok: false,
+        latencyMs: Date.now() - t0,
+        detail: err instanceof Error ? err.message : 'unreachable',
+      }
+    }
+  }
+
+  const feeds = await Promise.all([
+    probe(
+      'Deadlock Mods Catalog',
+      'api.deadlockmods.app',
+      'https://api.deadlockmods.app/api/v2/mods',
+      (d) => `${Array.isArray(d) ? d.length : 0} live mods`,
+    ),
+    probe(
+      'Tracklock / Deadlock Analytics',
+      'api.deadlock-api.com',
+      'https://api.deadlock-api.com/v1/analytics/hero-stats',
+      (d) => `${Array.isArray(d) ? d.length : 0} hero stat buckets`,
+    ),
+    probe(
+      'Valve Steam Patch & News Wire',
+      'api.steampowered.com',
+      'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=1422450&count=5',
+      (d) => {
+        const items = (d as { appnews?: { newsitems?: unknown[] } })?.appnews
+          ?.newsitems
+        return `${items?.length ?? 0} live dispatches`
+      },
+    ),
+  ])
+
+  return {
+    allHealthy: feeds.every((f) => f.ok),
+    checkedAt: new Date().toISOString(),
+    feeds,
+  }
+}

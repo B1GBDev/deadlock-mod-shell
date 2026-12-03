@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import {
   AlertTriangle,
   ArrowRight,
+  Ban,
   Check,
   Download,
   Flame,
   Heart,
   Layers,
+  Newspaper,
   Pin,
   ShieldCheck,
   Trophy,
@@ -17,6 +19,7 @@ import { formatCompactNumber } from '../constants'
 import type {
   CatalogMod,
   DiskStatus,
+  DispatchPayload,
   HeroMetaRow,
   NavSection,
   PlayerProfileSummary,
@@ -28,6 +31,7 @@ interface DashboardViewProps {
   disk: DiskStatus
   catalog: CatalogMod[]
   heroMeta: HeroMetaRow[]
+  dispatch: DispatchPayload | null
   installingId: string | null
   onNavigate: (nav: NavSection, heroFilter?: string) => void
   onOpenHeroDossier: (heroId: number) => void
@@ -40,6 +44,7 @@ export function DashboardView({
   disk,
   catalog,
   heroMeta,
+  dispatch,
   installingId,
   onNavigate,
   onOpenHeroDossier,
@@ -69,6 +74,9 @@ export function DashboardView({
     }
   }, [previewAccount?.accountId])
 
+  const latestPatch = dispatch?.patchNotes[0]
+  const topProBans = dispatch?.topProBans.slice(0, 4) ?? []
+  const topPicks = dispatch?.topPicks.slice(0, 4) ?? []
   const topMetaHeroes = heroMeta.slice(0, 6)
   const trendingMods = [...catalog]
     .sort((a, b) => b.downloadCount - a.downloadCount || b.likes - a.likes)
@@ -81,26 +89,64 @@ export function DashboardView({
 
   return (
     <div className="page-container">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Deadlock Command Center</h1>
-          <p className="page-subtitle">
-            Unified personal shell — your Tracklock match performance, patch meta tier list, and
-            local <code className="mono">citadel/addons</code> VPK loadout in one workspace.
-          </p>
+      {/* 1950s Cursed Apple Art-Deco Masthead Banner */}
+      <section
+        className="deco-banner"
+        style={{ backgroundImage: 'url(/assets/cursed-apple-banner.jpg)' }}
+      >
+        <div className="deco-banner-inner">
+          <div style={{ maxWidth: 650, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="eyebrow">
+              THE CURSED APPLE · AMBER HAND & SAPPHIRE FLAME COMMAND LEDGER
+            </div>
+            <h1
+              className="editorial-serif"
+              style={{ fontSize: 32, fontWeight: 700, lineHeight: 1.12 }}
+            >
+              New York Harbor Mod & Telemetry Bureau
+            </h1>
+            {latestPatch ? (
+              <div
+                onClick={() => onNavigate('dispatch')}
+                style={{
+                  cursor: 'pointer',
+                  fontSize: 13,
+                  color: 'hsl(var(--fg) / 0.9)',
+                  marginTop: 2,
+                }}
+              >
+                <span className="stamp-badge" style={{ marginRight: 8 }}>
+                  LATEST PATCH · {latestPatch.title}
+                </span>
+                <span>{latestPatch.summary.slice(0, 125)}...</span>
+              </div>
+            ) : (
+              <p style={{ color: 'hsl(var(--fg-muted))', fontSize: 13.5 }}>
+                Unified 1950s Deadlock companion — live match tracking, pro picks & bans, official
+                patch dispatches, and local <code className="mono">citadel/addons</code> VPK
+                control.
+              </p>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              id="btn-hero-dispatch"
+              className="btn"
+              onClick={() => onNavigate('dispatch')}
+            >
+              <Newspaper size={14} /> Patch & News Wire
+            </button>
+            <button
+              id="btn-hero-tracker"
+              className="btn btn-primary"
+              onClick={() => onNavigate('player')}
+            >
+              <UserSearch size={14} /> Player Dossier
+            </button>
+          </div>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button className="btn" onClick={() => onNavigate('timers')}>
-            Match Timers
-          </button>
-          <button className="btn" onClick={() => onNavigate('heroes')}>
-            Hero Tier List
-          </button>
-          <button className="btn btn-primary" onClick={() => onNavigate('player')}>
-            <UserSearch size={14} /> Player Tracker
-          </button>
-        </div>
-      </div>
+      </section>
 
       {disk.conflicts.length > 0 && (
         <div className="banner-notice">
@@ -109,12 +155,12 @@ export function DashboardView({
             <span>{disk.conflicts[0]}</span>
           </div>
           <button className="btn btn-sm" onClick={() => onNavigate('skins')}>
-            Resolve in Hero Skins
+            Resolve in Wardrobe
           </button>
         </div>
       )}
 
-      {/* Split Command Strip: Left = Personal Tracklock Snapshot, Right = Active Mod Loadout */}
+      {/* Row 1: Pinned Player Dossier + Active Mod Loadout */}
       <div className="command-split">
         <section className="surface surface-padded" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
@@ -122,14 +168,14 @@ export function DashboardView({
               <Pin size={15} style={{ color: 'hsl(var(--primary))' }} />
               <h2 style={{ fontSize: 16 }}>
                 {state.pinnedAccount
-                  ? `Pinned Profile: ${state.pinnedAccount.personaName}`
+                  ? `Pinned Agent: ${state.pinnedAccount.personaName}`
                   : previewAccount
-                    ? `Watchlist Preview: ${previewAccount.personaName}`
-                    : 'Personal Match Tracker'}
+                    ? `Watchlist Dossier: ${previewAccount.personaName}`
+                    : 'Personal Match Dossier'}
               </h2>
             </div>
             <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('player')}>
-              {state.pinnedAccount ? 'Full History →' : 'Pin Your Steam ID →'}
+              {state.pinnedAccount ? 'Full Ledger →' : 'Pin Steam ID →'}
             </button>
           </div>
 
@@ -141,7 +187,7 @@ export function DashboardView({
                     <img
                       src={pinnedSummary.avatarUrl}
                       alt=""
-                      style={{ width: 40, height: 40, borderRadius: 8 }}
+                      style={{ width: 40, height: 40, borderRadius: 4, border: '1px solid hsl(var(--border))' }}
                     />
                   )}
                   <div>
@@ -167,7 +213,7 @@ export function DashboardView({
                       style={{
                         width: 20,
                         height: 20,
-                        borderRadius: 4,
+                        borderRadius: 2,
                         fontSize: 10.5,
                         fontFamily: 'var(--font-mono)',
                         fontWeight: 700,
@@ -200,7 +246,7 @@ export function DashboardView({
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       {m.heroIcon && (
-                        <img src={m.heroIcon} alt="" style={{ width: 22, height: 22, borderRadius: 4 }} />
+                        <img src={m.heroIcon} alt="" style={{ width: 22, height: 22, borderRadius: 3 }} />
                       )}
                       <span style={{ fontWeight: 500 }}>{m.heroName}</span>
                       <span
@@ -222,32 +268,31 @@ export function DashboardView({
             </>
           ) : (
             <div style={{ fontSize: 13, color: 'hsl(var(--fg-muted))' }}>
-              Search your Steam name or Account ID in <strong>Player Tracker</strong> and click{' '}
-              <em>Pin as My Account</em> to display your live match feed here automatically.
+              Search your Steam name or Account ID in <strong>Player Dossier</strong> and click{' '}
+              <em>Pin as My Account</em>.
             </div>
           )}
         </section>
 
-        {/* Right: Active Mod Profile & Disk Health */}
         <section className="surface surface-padded" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <Layers size={15} style={{ color: 'hsl(var(--primary))' }} />
-              <h2 style={{ fontSize: 16 }}>Active Mod Loadout · {activeProfile?.name}</h2>
+              <h2 style={{ fontSize: 16 }}>Citadel Addon Vault · {activeProfile?.name}</h2>
             </div>
             <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('library')}>
-              Manage Load Order →
+              Load Order →
             </button>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-            <div style={{ padding: 10, borderRadius: 8, background: 'hsl(var(--bg))', border: '1px solid hsl(var(--border))' }}>
+            <div style={{ padding: 10, borderRadius: 4, background: 'hsl(var(--bg))', border: '1px solid hsl(var(--border))' }}>
               <div style={{ fontSize: 11.5, color: 'hsl(var(--fg-muted))' }}>Deployed VPKs</div>
               <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'var(--font-display)', marginTop: 2 }}>
                 {disk.deployedPaks.length}
               </div>
             </div>
-            <div style={{ padding: 10, borderRadius: 8, background: 'hsl(var(--bg))', border: '1px solid hsl(var(--border))' }}>
+            <div style={{ padding: 10, borderRadius: 4, background: 'hsl(var(--bg))', border: '1px solid hsl(var(--border))' }}>
               <div style={{ fontSize: 11.5, color: 'hsl(var(--fg-muted))' }}>gameinfo.gi</div>
               <div
                 style={{
@@ -255,15 +300,15 @@ export function DashboardView({
                   fontWeight: 700,
                   fontFamily: 'var(--font-display)',
                   marginTop: 2,
-                  textTransform: 'capitalize',
+                  textTransform: 'uppercase',
                   color: disk.gameinfoMode === 'modded' ? 'hsl(var(--success))' : 'hsl(var(--fg))',
                 }}
               >
                 {disk.gameinfoMode}
               </div>
             </div>
-            <div style={{ padding: 10, borderRadius: 8, background: 'hsl(var(--bg))', border: '1px solid hsl(var(--border))' }}>
-              <div style={{ fontSize: 11.5, color: 'hsl(var(--fg-muted))' }}>Target Mode</div>
+            <div style={{ padding: 10, borderRadius: 4, background: 'hsl(var(--bg))', border: '1px solid hsl(var(--border))' }}>
+              <div style={{ fontSize: 11.5, color: 'hsl(var(--fg-muted))' }}>Vault Target</div>
               <div style={{ fontSize: 15, fontWeight: 600, marginTop: 5 }}>
                 {disk.isSandbox ? 'Sandbox' : 'Steam Live'}
               </div>
@@ -274,11 +319,7 @@ export function DashboardView({
             {disk.deployedPaks.slice(0, 3).map((pak) => (
               <div
                 key={pak.pakFile}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  fontSize: 12.5,
-                }}
+                style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5 }}
               >
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {pak.modName || 'Unmanaged Addon'}
@@ -288,77 +329,137 @@ export function DashboardView({
                 </span>
               </div>
             ))}
-            {disk.deployedPaks.length === 0 && (
-              <div style={{ fontSize: 12.5, color: 'hsl(var(--fg-muted))' }}>
-                No VPKs currently deployed in <code className="mono">citadel/addons</code>.
-              </div>
-            )}
           </div>
 
           <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'hsl(var(--fg-muted))' }}>
             <ShieldCheck size={14} style={{ color: 'hsl(var(--success))' }} />
             <span>
-              {disk.backupExists
-                ? 'gameinfo.gi.bak verified on disk'
-                : 'Auto-backup enabled before patching'}
+              {disk.backupExists ? 'gameinfo.gi.bak verified on disk' : 'Auto-backup active'}
             </span>
           </div>
         </section>
       </div>
 
-      {/* Live Patch Meta Pulse (Top S+ Heroes) */}
+      {/* Row 2: Top Pro Bans + Top Meta Picks */}
+      {(topProBans.length > 0 || topPicks.length > 0) && (
+        <div className="command-split">
+          <section className="surface surface-padded" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Ban size={15} style={{ color: 'hsl(var(--danger))' }} />
+                <h2 style={{ fontSize: 16 }}>Top Pro & Eternus Bans</h2>
+              </div>
+              <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('dispatch')}>
+                Full Wire →
+              </button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+              {topProBans.map((b) => (
+                <button
+                  key={b.heroId}
+                  className="surface"
+                  onClick={() => onOpenHeroDossier(b.heroId)}
+                  style={{
+                    padding: '9px 11px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 9,
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    background: 'hsl(var(--bg))',
+                  }}
+                >
+                  {b.iconUrl && (
+                    <img src={b.iconUrl} alt="" style={{ width: 28, height: 28, borderRadius: 3 }} />
+                  )}
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, fontSize: 13 }}>{b.heroName}</div>
+                    <div className="mono" style={{ fontSize: 11, color: 'hsl(var(--danger))' }}>
+                      {b.proBanRate}% Pro Ban
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="surface surface-padded" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Flame size={15} style={{ color: 'hsl(var(--primary))' }} />
+                <h2 style={{ fontSize: 16 }}>Most Contested Picks</h2>
+              </div>
+              <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('dispatch')}>
+                Patch Notes →
+              </button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+              {topPicks.map((p) => (
+                <button
+                  key={p.heroId}
+                  className="surface"
+                  onClick={() => onOpenHeroDossier(p.heroId)}
+                  style={{
+                    padding: '9px 11px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 9,
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    background: 'hsl(var(--bg))',
+                  }}
+                >
+                  {p.iconUrl && (
+                    <img src={p.iconUrl} alt="" style={{ width: 28, height: 28, borderRadius: 3 }} />
+                  )}
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, fontSize: 13 }}>{p.heroName}</div>
+                    <div className="mono" style={{ fontSize: 11, color: 'hsl(var(--primary))' }}>
+                      {p.proPickRate}% Pick · {p.winRate}% WR
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* S+ Winrate Leaders */}
       {topMetaHeroes.length > 0 && (
         <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Flame size={16} style={{ color: 'hsl(var(--primary))' }} />
-              <h2 style={{ fontSize: 18 }}>Current Patch Meta Leaders (Click for Builds & Skins)</h2>
-            </div>
+            <h2 style={{ fontSize: 17 }}>S+ Winrate Leaders (Click for Builds, Counters & Skins)</h2>
             <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('heroes')}>
-              Full Tier List <ArrowRight size={13} />
+              All 44 Heroes <ArrowRight size={13} />
             </button>
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-              gap: 12,
-            }}
-          >
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(195px, 1fr))', gap: 10 }}>
             {topMetaHeroes.map((h) => (
               <button
                 key={h.heroId}
                 className="surface"
                 onClick={() => onOpenHeroDossier(h.heroId)}
                 style={{
-                  padding: '12px 14px',
+                  padding: '11px 13px',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 11,
+                  gap: 10,
                   cursor: 'pointer',
                   textAlign: 'left',
                 }}
               >
                 {h.iconUrl && (
-                  <img
-                    src={h.iconUrl}
-                    alt={h.name}
-                    style={{ width: 38, height: 38, borderRadius: 8 }}
-                  />
+                  <img src={h.iconUrl} alt={h.name} style={{ width: 34, height: 34, borderRadius: 4 }} />
                 )}
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                    <strong style={{ fontSize: 14.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {h.name}
-                    </strong>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <strong style={{ fontSize: 14 }}>{h.name}</strong>
                     <span className="tier-badge tier-Splus">{h.tier}</span>
                   </div>
-                  <div className="mono" style={{ fontSize: 11.5, color: 'hsl(var(--fg-muted))', marginTop: 2 }}>
-                    <span style={{ color: 'hsl(var(--success))', fontWeight: 600 }}>
-                      {h.winRate}% WR
-                    </span>{' '}
-                    · {h.pickRate}% PR
+                  <div className="mono" style={{ fontSize: 11.5, color: 'hsl(var(--success))', marginTop: 2 }}>
+                    {h.winRate}% WR · {h.pickRate}% PR
                   </div>
                 </div>
               </button>
@@ -370,9 +471,9 @@ export function DashboardView({
       {/* Trending Mods Grid */}
       <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <h2 style={{ fontSize: 18 }}>Trending Mods & Hero Skins</h2>
+          <h2 style={{ fontSize: 17 }}>Popular in the Mods Bazaar</h2>
           <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('store')}>
-            Browse Mods Store <ArrowRight size={13} />
+            Enter Bazaar <ArrowRight size={13} />
           </button>
         </div>
 

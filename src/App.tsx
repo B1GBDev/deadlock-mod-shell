@@ -6,6 +6,7 @@ import { Sidebar } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
 import { CrosshairView } from './pages/CrosshairView'
 import { DashboardView } from './pages/DashboardView'
+import { DispatchView } from './pages/DispatchView'
 import { HeroHubView } from './pages/HeroHubView'
 import { ItemsMetaView } from './pages/ItemsMetaView'
 import { LeaderboardsView } from './pages/LeaderboardsView'
@@ -23,11 +24,13 @@ import type {
   CrosshairConfig,
   CustomThemeTokens,
   DiskStatus,
+  DispatchPayload,
   HeroMetaRow,
   ModProfile,
   NavSection,
   SavedPlayerRef,
   ShellState,
+  UpstreamTelemetry,
 } from './types'
 
 interface ToastMsg {
@@ -45,6 +48,7 @@ export default function App() {
 
   const [state, setState] = useState<ShellState | null>(null)
   const [disk, setDisk] = useState<DiskStatus | null>(null)
+  const [telemetry, setTelemetry] = useState<UpstreamTelemetry | null>(null)
 
   const [catalog, setCatalog] = useState<CatalogMod[]>([])
   const [catalogSource, setCatalogSource] = useState<'live' | 'cache' | 'fallback'>('cache')
@@ -52,6 +56,9 @@ export default function App() {
 
   const [heroMeta, setHeroMeta] = useState<HeroMetaRow[]>([])
   const [loadingHeroMeta, setLoadingHeroMeta] = useState(false)
+
+  const [dispatch, setDispatch] = useState<DispatchPayload | null>(null)
+  const [loadingDispatch, setLoadingDispatch] = useState(false)
 
   const [selectedMod, setSelectedMod] = useState<CatalogMod | null>(null)
   const [installingId, setInstallingId] = useState<string | null>(null)
@@ -103,6 +110,27 @@ export default function App() {
     }
   }, [])
 
+  const loadDispatch = useCallback(async (refresh = false) => {
+    setLoadingDispatch(true)
+    try {
+      const res = await api.getDispatch(refresh)
+      setDispatch(res)
+    } catch {
+      // keep existing dispatch
+    } finally {
+      setLoadingDispatch(false)
+    }
+  }, [])
+
+  const loadTelemetry = useCallback(async () => {
+    try {
+      const res = await api.getUpstreamHealth()
+      setTelemetry(res)
+    } catch {
+      // ignore
+    }
+  }, [])
+
   useEffect(() => {
     api
       .getState()
@@ -114,7 +142,9 @@ export default function App() {
       .catch((err) => pushToast(String(err), 'info'))
     loadCatalog(false)
     loadHeroMeta(false)
-  }, [loadCatalog, loadHeroMeta, pushToast])
+    loadDispatch(false)
+    loadTelemetry()
+  }, [loadCatalog, loadHeroMeta, loadDispatch, loadTelemetry, pushToast])
 
   const handleNavigate = (nav: NavSection, heroFilter = '') => {
     setStoreHeroFilter(heroFilter)
@@ -267,7 +297,7 @@ export default function App() {
           fontFamily: 'var(--font-mono)',
         }}
       >
-        Initializing Deadlock Command Shell...
+        OPENING THE CURSED APPLE COMMAND LEDGER...
       </div>
     )
   }
@@ -298,11 +328,13 @@ export default function App() {
         <TopBar
           state={state}
           disk={disk}
+          telemetry={telemetry}
           busy={busy}
           onActivateProfile={(id) => runAction(() => api.activateProfile(id))}
           onSyncAddons={() => runAction(() => api.syncAddons())}
           onLaunchVanilla={handleLaunchVanilla}
           onLaunchModded={handleLaunchModded}
+          onRefreshTelemetry={loadTelemetry}
         />
 
         <main className="page-scroll">
@@ -312,11 +344,21 @@ export default function App() {
               disk={disk}
               catalog={catalog}
               heroMeta={heroMeta}
+              dispatch={dispatch}
               installingId={installingId}
               onNavigate={handleNavigate}
               onOpenHeroDossier={handleOpenHeroDossier}
               onSelectMod={setSelectedMod}
               onQuickInstall={(mod) => handleInstallMod(mod, 'real')}
+            />
+          )}
+
+          {activeNav === 'dispatch' && (
+            <DispatchView
+              dispatch={dispatch}
+              loading={loadingDispatch}
+              onRefresh={() => loadDispatch(true)}
+              onOpenHeroDossier={handleOpenHeroDossier}
             />
           )}
 
